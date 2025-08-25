@@ -1,0 +1,48 @@
+<?php
+
+// Добавляем опыт игроку
+global $loc_i, $g_exp;
+
+if (intval($exp) == 0) {
+    return;
+}
+
+// Проверяем префикс u. (идентификация игрока)
+if (substr($to, 0, 2) == "u.") {
+    // Проверяем наличие необходимых данных
+    if (!isset($loc_i[$loc][$to]['skills']) || !isset($loc_i[$loc][$to]['war'])) {
+        return "Отсутствуют необходимые данные для расчета опыта.";
+    }
+
+    // Преобразование строковых данных в массивы
+    $skills = explode('|', $loc_i[$loc][$to]['skills']);
+    $war = explode('|', $loc_i[$loc][$to]['war']);
+
+    // Проверка длины массивов
+    if (count($skills) < 4 || count($war) < 14) {
+        return "Ошибка структуры данных.";
+    }
+
+    // Добавляем полученный опыт
+    $skills[3] += intval($exp);
+
+    // Выводим журнал событий
+    addjournal($loc, $to, "Опыт +" . intval($exp));
+
+    // Проверка на получение очка опыта
+    if ($skills[3] > $war[13] * $g_exp) {
+        $skills[3] = 0;
+        $skills[4]++;
+        addjournal($loc, $to, "Вы получили 1 очко опыта!");
+    }
+
+    // Объединяем обратно в строку
+    $loc_i[$loc][$to]['skills'] = implode('|', $skills);
+
+    // Уровень опыта сброшен, запускаем перерасчет характеристик
+    if ($skills[3] == 0) {
+        calcparam($loc, $to); // level up
+    }
+}
+
+?>

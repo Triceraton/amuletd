@@ -1,0 +1,5 @@
+<FilesMatch "\.dat$">
+    Require all denied
+</FilesMatch>
+
+DirectoryIndex g.php

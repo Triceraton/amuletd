@@ -1,0 +1,97 @@
+<?php
+
+// Перемещение NPC
+global $loc_i, $loc, $login, $page_d, $loc_tt;
+
+// Проверка наличия целевой локации
+if ($to && !file_exists("loc_i/" . $to)) {
+    return;
+}
+
+// Общие переменные
+$tnpc = "";
+
+// Обработка перемещения NPC из начальной локации
+if ($from && $from != $to) {
+    loadloc($from);
+
+    if (isset($loc_i[$from][$id])) {
+        // Загружаем локацию и собираем информацию о направлении движения
+        $floc = explode("|", $loc_tt[$from]["d"]);
+        $tnpc = $loc_i[$from][$id];
+        $tchar = explode("|", $tnpc["char"]);
+
+        // Оповещаем окружающих об уходе NPC
+        if ($to && in_array($to, $floc)) {
+            addjournal($from, "all", $tchar[0] . " ушёл в сторону " . $floc[array_search($to, $floc) - 1], $id);
+        } else {
+            addjournal($from, "all", $tchar[0] . " исчез", $id);
+        }
+
+        // Удаляем NPC из предыдущей локации
+        unset($loc_i[$from][$id]);
+    }
+}
+
+// Обработка прибытия NPC в новую локацию
+if ($to && $from != $to) {
+    loadloc($to);
+
+    if (isset($loc_i[$to][$id])) {
+        $tnpc = $loc_i[$to][$id];
+        $tchar = explode("|", $tnpc["char"]);
+    }
+
+    if ($tnpc) {
+        // Определяем доступные направления передвижения
+        $tloc = explode("|", $loc_tt[$to]["d"]);
+
+        // Оповещаем окружающих о прибытии NPC
+        if ($from && in_array($from, $tloc)) {
+            addjournal($to, "all", "Пришел " . $tchar[0], $id);
+
+            // История маршрутов NPC
+            if (substr($id, 0, 2) == "n.") {
+                $steps = explode(":", $tchar[12]);
+                if (count($steps) == 0) {
+                    $steps[] = $from;
+                } else {
+                    if ($steps[count($steps) - 1] == $to) {
+                        unset($steps[count($steps) - 1]);
+                    } else {
+                        $steps[] = $from;
+                    }
+                }
+                $tchar[12] = implode(":", $steps);
+                $tnpc["char"] = implode("|", $tchar);
+            }
+        } else {
+            addjournal($to, "all", "Появился " . $tchar[0], $id);
+        }
+
+        // Добавляем NPC в новую локацию
+        $loc_i[$to][$id] = $tnpc;
+
+        // Контролируем статус территорий
+        if ($from && substr($id, 0, 2) == "u.") {
+            if ($floc[1] && !$tloc[1]) {
+                addjournal($to, $id, "Вы покинули охраняемую территорию");
+            }
+            if (!$floc[1] && $tloc[1]) {
+                addjournal($to, $id, "Вы находитесь на охраняемой территории");
+            }
+        }
+    }
+}
+
+// Обновляем текущую локацию для текущего пользователя
+if ($id == $login && $to && isset($loc_i[$to][$id])) {
+    if ($loc == $to) {
+        $page_d = 0;
+    } else {
+        $page_d = 1;
+        $loc = $to;
+    }
+}
+
+?>

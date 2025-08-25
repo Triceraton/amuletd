@@ -1,0 +1,89 @@
+<?php
+
+// Функция для фильтрации и подготовки входящих данных
+function filter($msg)
+{
+    // Экранирование HTML-сущностей
+    $msg = htmlspecialchars($msg, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    // Удаление недопустимых символов
+    $search = ['|', '\'', '$', '\\', '^', '%', '`'];
+    $replace = ['|', ''', '$', '\', '^', '%', '`'];
+    $msg = str_replace($search, $replace, $msg);
+
+    // Регулярное выражение для удаления чувствительных терминов
+    $msg = preg_replace('/eval|config|template|\.htaccess|include|open|copy|delete/i', '', $msg);
+
+    // Освобождение от экранированных слешей и обрезка пробелов
+    $msg = stripslashes(trim($msg));
+
+    return $msg;
+}
+
+// Отправляем заголовки
+header("Expires: Thu, 01 Jan 2010 00:00:01 GMT");
+header("Last-Modified: " . gmdate("D, d M Y H:i:s") . " GMT");
+header("Cache-Control: no-cache, no-store, must-revalidate, max-age=0");
+header("Pragma: no-cache");
+header("Content-type: text/html; charset=UTF-8");
+
+// Начало XML документа
+echo '<?xml version="1.0" encoding="UTF-8"?>';
+echo '<!DOCTYPE wml PUBLIC "-//WAPFORUM//DTD WML 1.3//EN" "http://www.wapforum.org/DTD/wml13.dtd">';
+
+// Переменные окружения и конфигурации (безопасность)
+$starttime = microtime(true);
+
+// Настройка подключения к базе данных
+$server = 'localhost';
+$user = 'admin_root';
+$dbpass = '19121976';
+$dbname = 'admin_ad';
+
+// Конфигурационные константы
+define('SERVER_URL', 'http://ad.hostik.in/');
+define('PHP_SELF', 'g.php');
+define('GAME_NAME', 'Образец');
+define('g_max', 100);
+define('g_admin', 'u.rastoman');
+define('gm_id', 'hrenvam');
+define('gg_list', 5);
+define('g_list', 5);
+define('g_size', 2200);
+define('g_menu', 0);
+define('g_smenu', '301021');
+define('g_j2loc', 1);
+define('g_j2go', 1);
+define('g_joff', 0);
+define('g_smf', 0);
+define('g_map', 3);
+define('g_sounds', 0);
+define('g_logout', 300);
+define('g_destroy', 600);
+define('g_crim', 1800);
+define('g_exp', 10);
+define('g_attr', 12);
+define('g_attr_one', 5);
+define('g_skills', 50);
+define('g_skills_one', 5);
+define('g_ch', 0);
+
+// Миграция POST и GET параметров
+foreach ($_REQUEST as $key => $value) {
+    if (!isset($_REQUEST[$key])) continue;
+
+    // Фильтруем значение
+    if (is_numeric($value)) {
+        $$key = abs(intval($value));
+    } elseif (is_string($value)) {
+        $$key = filter($value);
+    } else {
+        die('Недопустимые данные!');
+    }
+}
+
+unset($_REQUEST);
+
+// Продолжайте основную логику вашего проекта...
+
+?>
